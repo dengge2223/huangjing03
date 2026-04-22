@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>请假审批</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:"PingFang SC",sans-serif;background:#f5f5f5; padding-top: env(safe-area-inset-top);}
+
+  .header-bar{
+    background:#1677ff;
+    color:#fff;
+    height:40px;
+    line-height:40px;
+    text-align:center;
+    font-size:16px;
+    position:relative;
+  }
+  .back-arrow{
+    position:absolute;left:15px;top:0;color:#fff;text-decoration:none;font-size:17px;
+  }
+
+  .apply-btn{
+    margin:6px 12px;
+    padding:4px 10px;
+    border:1px solid #27ae60;
+    color:#27ae60;
+    border-radius:3px;
+    text-decoration:none;
+    font-size:14px;
+    display:inline-block;
+  }
+
+  .record-card{
+    background:#fff;
+    margin:3px 8px;
+    padding:6px 10px;
+    border-bottom:1px solid #f0f0f0;
+  }
+
+  .record-row{
+    font-size:14px;
+    padding:1px 0;
+    line-height:1.2;
+    color:#777;
+  }
+
+  .text-blue{color:#1677ff;}
+  .text-green{color:#27ae60;font-weight:bold;}
+  .text-red{color:#f5222d;font-weight:bold;}
+
+  .btn-row{
+    display:flex;gap:12px;align-items:center;margin-top:4px;
+  }
+  .btn-row span{
+    font-size:14px;color:#777;
+  }
+  .leave-btn{
+    background:#40c4ff;
+    color:#fff;
+    padding:4px 10px;
+    border-radius:3px;
+    border:none;
+    font-size:13px;
+  }
+  .back-btn{
+    background:#27ae60;
+    color:#fff;
+    padding:4px 10px;
+    border-radius:3px;
+    border:none;
+    font-size:13px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header-bar">
+  <a href="index.html" class="back-arrow">&lt;</a >
+  请假审批
+</div>
+
+<a href="qingjia-apply.html" class="apply-btn">请假申请</a >
+<div id="recordList"></div>
+
+<script>
+let list = JSON.parse(localStorage.getItem("leaveRecords")) || [];
+
+function render() {
+  let html = "";
+  for (let index = list.length - 1; index >= 0; index--) {
+    const item = list[index];
+    const statusClass = item.approveResult === "审核通过" ? "text-green" : "text-red";
+    html += `
+    <div class="record-card">
+      <div class="record-row">学生姓名：<span class="text-blue">${item.name}</span></div>
+      <div class="record-row">身份证号：<span class="text-blue">${item.idcard}</span></div>
+      <div class="record-row">申请时间：<span class="text-blue">${item.applyTime}</span></div>
+      <div class="record-row">请假时间：<span class="text-blue">${item.start} 至 ${item.end}</span></div>
+      <div class="record-row">审核结果：<span class="${statusClass}">${item.approveResult}</span></div>
+      <div class="record-row">审批人员：<span class="text-blue">${item.approver}</span></div>
+      <div class="record-row">审批时间：<span class="text-blue">${item.approveTime}</span></div>
+      <div class="record-row" id="leave-time-${index}" style="display:none;"></div>
+      <div class="record-row" id="back-time-${index}" style="display:none;"></div>
+      ${item.approveResult === "审核通过" ? `
+      <div class="btn-row" id="btn-group-${index}">
+        <div id="leave-btn-wrap-${index}">
+          <span>是否离校：</span><button class="leave-btn" onclick="recordLeave(${index})">离校</button>
+        </div>
+        <div id="back-btn-wrap-${index}">
+          <span>是否返校：</span><button class="back-btn" onclick="recordBack(${index})">返校</button>
+        </div>
+      </div>
+      ` : ""}
+    </div>`;
+  }
+  document.getElementById("recordList").innerHTML = html;
+  loadSavedTimes();
+}
+
+function recordLeave(index) {
+  if (document.getElementById(`leave-time-${index}`).textContent) return;
+  const now = new Date();
+  const timeStr = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  document.getElementById(`leave-btn-wrap-${index}`).style.display = "none";
+  const el = document.getElementById(`leave-time-${index}`);
+  // 关键修改：标签用灰色，日期用蓝色
+  el.innerHTML = `离校时间：<span class="text-blue">${timeStr}</span>`;
+  el.style.display = "block";
+  localStorage.setItem(`leave-${index}`, timeStr);
+}
+
+function recordBack(index) {
+  if (document.getElementById(`back-time-${index}`).textContent) return;
+  const now = new Date();
+  const timeStr = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  document.getElementById(`back-btn-wrap-${index}`).style.display = "none";
+  const el = document.getElementById(`back-time-${index}`);
+  // 关键修改：标签用灰色，日期用蓝色
+  el.innerHTML = `返校时间：<span class="text-blue">${timeStr}</span>`;
+  el.style.display = "block";
+  localStorage.setItem(`back-${index}`, timeStr);
+}
+
+function loadSavedTimes() {
+  for (let index = list.length - 1; index >= 0; index--) {
+    const leave = localStorage.getItem(`leave-${index}`);
+    const back = localStorage.getItem(`back-${index}`);
+    if (leave) {
+      document.getElementById(`leave-btn-wrap-${index}`).style.display = "none";
+      const el = document.getElementById(`leave-time-${index}`);
+      el.innerHTML = `离校时间：<span class="text-blue">${leave}</span>`;
+      el.style.display = "block";
+    }
+    if (back) {
+      document.getElementById(`back-btn-wrap-${index}`).style.display = "none";
+      const el = document.getElementById(`back-time-${index}`);
+      el.innerHTML = `返校时间：<span class="text-blue">${back}</span>`;
+      el.style.display = "block";
+    }
+  }
+}
+
+function pad(n){return n<10?"0"+n:n;}
+render();
+</script>
+
+</body>
+</html>
